@@ -6,7 +6,7 @@ import './pages/login_page.dart';
 void main() {
   runApp(
     DevicePreview(
-      enabled: !kReleaseMode,
+      enabled: !kReleaseMode, // Ativa em modo debug/profile e desativa em release
       builder: (context) => const MeuApp(),
     ),
   );
@@ -18,10 +18,13 @@ class MeuApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Cadastro de Herói',
+      // Integração necessária para a versão 1.x do DevicePreview
+      useInheritedMediaQuery: true,
       locale: DevicePreview.locale(context),
       builder: DevicePreview.appBuilder,
+
+      debugShowCheckedModeBanner: false,
+      title: 'IntelligenceCar',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.deepPurple,

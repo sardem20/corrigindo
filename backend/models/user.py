@@ -20,7 +20,7 @@ class Usuario(db.Model):
     @classmethod
     def criar(cls, nome, email, telefone, senha):
         usuario = cls(nome=nome, email=email, telefone=telefone)
-        usuario.definir_senha(senha)  # Agora o self.senha_hash é preenchido corretamente
+        usuario.definir_senha(senha)  
         db.session.add(usuario)
         db.session.commit()
         return usuario
@@ -60,7 +60,7 @@ class Usuario(db.Model):
         db.session.commit()
 
     def to_dict(self):
-        # A senha (nem o hash) NUNCA sai na API.
+
         return {
             "id": self.id,
             "nome": self.nome,

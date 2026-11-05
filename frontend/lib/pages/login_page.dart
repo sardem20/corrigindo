@@ -1,9 +1,87 @@
 import 'package:flutter/material.dart';
+
+import '../models/usuario.dart';
+import '../services/api_service.dart';
 import './cadastro_page.dart';
 import './inicio_page.dart';
+import './recuperar_senha_page.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _senhaController = TextEditingController();
+
+  final ApiService _api = ApiService();
+
+  bool _carregando = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _senhaController.dispose();
+    super.dispose();
+  }
+
+  void _mostrarMensagem(String mensagem) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mensagem)));
+  }
+
+  Future<void> _entrar() async {
+    FocusScope.of(context).unfocus();
+
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _carregando = true);
+
+    try {
+      final Usuario usuario = await _api.login(
+        _emailController.text.trim(),
+        _senhaController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => InicioPage(
+            usuarioId: usuario.id,
+          ),
+        ),
+      );
+    } catch (e) {
+      _mostrarMensagem(ApiService.mensagemDeErro(e));
+    } finally {
+      if (mounted) {
+        setState(() => _carregando = false);
+      }
+    }
+  }
+
+  InputDecoration _decoracao(String texto) {
+    return InputDecoration(
+      hintText: texto,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -11,125 +89,102 @@ class LoginPage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const SizedBox(height: 10),
+            const SizedBox(height: 20),
             const Text(
               'IntelligenceCar',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 70),
-            Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-                border: Border.all(
-                  color: const Color(0xFF203F68),
-                  width: 12,
-                ),
-              ),
-              child: const Icon(
-                Icons.directions_car,
-                size: 75,
-                color: Color(0xFF203F68),
-              ),
-            ),
-            const SizedBox(height: 35),
+            const SizedBox(height: 30),
+            const Icon(Icons.directions_car, size: 100, color: Color(0xFF203F68)),
+            const SizedBox(height: 20),
             Expanded(
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 40,
-                  vertical: 65,
-                ),
+                padding: const EdgeInsets.all(30),
                 decoration: const BoxDecoration(
                   color: Color(0xFF203F68),
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(70),
-                  ),
+                  borderRadius: BorderRadius.only(topLeft: Radius.circular(60)),
                 ),
-                child: Column(
-                  children: [
-                    const TextField(
-                      decoration: InputDecoration(
-                        hintText: 'E-MAIL',
-                        hintStyle: TextStyle(
-                          color: Color(0xFF4D86E8),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(30),
-                          ),
-                          borderSide: BorderSide.none,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        decoration: _decoracao('E-MAIL'),
+                        validator: (value) {
+                          final email = value?.trim() ?? '';
+                          if (email.isEmpty) return 'Informe seu e-mail.';
+                          final emailValido = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+                          if (!emailValido) return 'Informe um e-mail válido.';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 15),
+                      TextFormField(
+                        controller: _senhaController,
+                        obscureText: true,
+                        decoration: _decoracao('SENHA'),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) return 'Informe sua senha.';
+                          return null;
+                        },
+                        onFieldSubmitted: (_) {
+                          if (!_carregando) _entrar();
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _carregando ? null : _entrar,
+                          child: _carregando
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Text('Entrar'),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    const TextField(
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        hintText: 'SENHA',
-                        hintStyle: TextStyle(
-                          color: Color(0xFF4D86E8),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(30),
-                          ),
-                          borderSide: BorderSide.none,
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _carregando
+                              ? null
+                              : () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => const CadastroPage()),
+                                  );
+                                },
+                          style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                          child: const Text('Cadastrar'),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 15),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => MeuAplicativo()),
-                        );
-                      },
-                      child: Text('Entrar'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => CadastroPage()),
-                        );
-                      },
-                      child: Text('Cadastrar'),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () {},
-                      child: const Text(
-                        'Esqueci minha senha',
-                        style: TextStyle(
-                          color: Color(0xFF4D86E8),
-                          fontSize: 12,
+                      const Spacer(),
+                      TextButton(
+                        onPressed: _carregando
+                            ? null
+                            : () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => RecuperarSenhaPage(
+                                      emailInicial: _emailController.text.trim(),
+                                    ),
+                                  ),
+                                );
+                              },
+                        child: const Text(
+                          'Esqueci minha senha',
+                          style: TextStyle(color: Color(0xFF9CC5FF)),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 
-
-class TelaCalendario extends StatefulWidget {
+class CalendarioPage extends StatefulWidget {
   final Map<String, dynamic> agendaManutencoes;
   final String dataFoco;
 
-
-  const TelaCalendario({super.key, required this.agendaManutencoes, required this.dataFoco});
-
+  const CalendarioPage({
+    super.key,
+    required this.agendaManutencoes,
+    required this.dataFoco,
+  });
 
   @override
-  State<TelaCalendario> createState() => _TelaCalendarioState();
+  State<CalendarioPage> createState() => _CalendarioPageState();
 }
 
-
-class _TelaCalendarioState extends State<TelaCalendario> {
+class _CalendarioPageState extends State<CalendarioPage> {
   late String dataSelecionada;
-
 
   final List<Map<String, dynamic>> mesesDados = [
     {"nome": "janeiro 2026", "mesNum": 1, "dias": 31, "offset": 3},
@@ -27,23 +26,19 @@ class _TelaCalendarioState extends State<TelaCalendario> {
     {"nome": "outubro 2026", "mesNum": 10, "dias": 31, "offset": 3},
   ];
 
-
   @override
   void initState() {
     super.initState();
     dataSelecionada = widget.dataFoco;
   }
 
-
   @override
   Widget build(BuildContext context) {
     const azulEscuro = Color(0xFF1B3D6D);
     const cinzaCard = Color(0xFFD9D9D9);
 
-
     final String chaveBusca = dataSelecionada.length >= 5 ? dataSelecionada.substring(0, 5) : "";
     final manutencaoAtual = widget.agendaManutencoes[chaveBusca];
-
 
     return Column(
       children: [
@@ -54,7 +49,10 @@ class _TelaCalendarioState extends State<TelaCalendario> {
             decoration: BoxDecoration(color: azulEscuro, borderRadius: BorderRadius.circular(20)),
             child: GridView.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.85,
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 0.85,
               ),
               itemCount: mesesDados.length,
               itemBuilder: (context, index) => _buildMesCard(mesesDados[index]),
@@ -65,7 +63,11 @@ class _TelaCalendarioState extends State<TelaCalendario> {
           width: double.infinity,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: cinzaCard, border: Border.all(color: azulEscuro, width: 2.5), borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(
+            color: cinzaCard,
+            border: Border.all(color: azulEscuro, width: 2.5),
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -86,7 +88,6 @@ class _TelaCalendarioState extends State<TelaCalendario> {
       ],
     );
   }
-
 
   Widget _buildMesCard(Map<String, dynamic> mes) {
     final int totalDias = mes['dias'];
@@ -112,12 +113,12 @@ class _TelaCalendarioState extends State<TelaCalendario> {
               itemCount: totalDias + offset,
               itemBuilder: (context, index) {
                 if (index < offset) return const SizedBox();
-                
+
                 final int dia = index - offset + 1;
                 final String diaStr = dia.toString().padLeft(2, '0');
                 final String mesStr = mesNum.toString().padLeft(2, '0');
                 final String chaveDia = "$diaStr/$mesStr";
-                
+
                 final bool temDados = widget.agendaManutencoes.containsKey(chaveDia);
                 final bool selecionado = dataSelecionada.startsWith(chaveDia);
 

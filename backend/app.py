@@ -3,13 +3,16 @@ from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
 from extensions import db  
+
 load_dotenv()
 
 def create_app():
     app = Flask(__name__)
+    
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
         raise RuntimeError("DATABASE_URL não foi configurada no arquivo .env")
+        
     app.config["SQLALCHEMY_DATABASE_URI"] = database_url
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     

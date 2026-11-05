@@ -1,47 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:device_preview/device_preview.dart';
 
-
-void main() => runApp(
-  DevicePreview(
-    enabled: true,
-    builder: (context) => const MeuAplicativo(),
-  ),
-);
-
-
-class MeuAplicativo extends StatelessWidget {
-  const MeuAplicativo({super.key});
-
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      useInheritedMediaQuery: true,
-      locale: DevicePreview.locale(context),
-      builder: DevicePreview.appBuilder,
-      theme: ThemeData.light(),
-      home: const TelaOficinas(),
-    );
-  }
-}
-
-
-class TelaOficinas extends StatelessWidget {
-  const TelaOficinas({super.key});
-
+class LocalizacaoPage extends StatelessWidget {
+  const LocalizacaoPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     const azulEscuro = Color(0xFF1B3D6D);
     const cinzaCard = Color(0xFFD9D9D9);
 
-
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E), // Fundo simulando a borda externa externa
+      backgroundColor: const Color(0xFF1E1E1E),
       appBar: AppBar(
         backgroundColor: azulEscuro,
-        leading: const Icon(Icons.arrow_back, color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: const Text('Encontrar Oficinas Próximas', style: TextStyle(color: Colors.white, fontSize: 18)),
         centerTitle: true,
         actions: const [
@@ -50,10 +24,9 @@ class TelaOficinas extends StatelessWidget {
         ],
       ),
       body: Container(
-        color: Colors.white, // Fundo interno do app
+        color: Colors.white,
         child: Column(
           children: [
-            // Container do Mapa Superior
             Container(
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(4),
@@ -64,7 +37,7 @@ class TelaOficinas extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.network(
-                  'https://unsplash.com', // Imagem simulando visual de mapa técnico/textura urbana
+                  'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?w=600',
                   height: 200,
                   width: double.infinity,
                   fit: BoxFit.cover,
@@ -78,17 +51,14 @@ class TelaOficinas extends StatelessWidget {
                 ),
               ),
             ),
-
-
-            // Lista de Oficinas Rolável
             Expanded(
               child: Scrollbar(
-                thumbVisibility: true, // Mostra a barra de rolagem igual ao design enviado
+                thumbVisibility: true,
                 thickness: 6,
                 radius: const Radius.circular(10),
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: 8, // Quantidade de oficinas na lista simulada
+                  itemCount: 8,
                   itemBuilder: (context, index) {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -101,37 +71,18 @@ class TelaOficinas extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // Informações de texto da Oficina
-                          Column(
+                          const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'Web Motors:',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.black,
-                                ),
-                              ),
+                            children: [
+                              Text('Web Motors:', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.black)),
                               SizedBox(height: 4),
-                              Text(
-                                'R. catete ....',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.black54,
-                                ),
-                              ),
+                              Text('R. Catete ....', style: TextStyle(fontSize: 14, color: Colors.black54)),
                             ],
                           ),
-                          // Sistema de Avaliação por Estrelas (5 estrelas amarelas)
                           Row(
                             children: List.generate(
                               5,
-                              (index) => const Icon(
-                                Icons.star,
-                                color: Colors.amber,
-                                size: 18,
-                              ),
+                              (starIndex) => const Icon(Icons.star, color: Colors.amber, size: 18),
                             ),
                           ),
                         ],

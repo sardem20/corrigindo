@@ -1,5 +1,5 @@
 from sqlalchemy import text
-from app import db
+from extensions import db
 
 class ManutencaoRepository:
     @staticmethod
