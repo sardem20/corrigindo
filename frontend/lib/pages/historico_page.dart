@@ -1,97 +1,175 @@
 import 'package:flutter/material.dart';
 
-class HistoricoPage extends StatelessWidget {
-  const HistoricoPage({super.key});
+import '../models/manutencao.dart';
+import '../services/api_service.dart';
+
+class HistoricoPage extends StatefulWidget {
+  final int veiculoId;
+
+  const HistoricoPage({super.key, required this.veiculoId});
+
+  @override
+  State<HistoricoPage> createState() => _HistoricoPageState();
+}
+
+class _HistoricoPageState extends State<HistoricoPage> {
+  final ApiService _api = ApiService();
+  late Future<List<Manutencao>> _historico;
+
+  @override
+  void initState() {
+    super.initState();
+    _historico = _api.historicoManutencoes(widget.veiculoId);
+  }
+
+  Future<void> _atualizar() async {
+    setState(() => _historico = _api.historicoManutencoes(widget.veiculoId));
+    await _historico;
+  }
+
+  String _formatarData(String valor) {
+    final data = DateTime.tryParse(valor);
+    if (data == null) return valor;
+    return '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    const azulEscuro = Color(0xFF1B3D6D);
-    const cinzaCard = Color(0xFFD9D9D9);
-
-    final List<Map<String, String>> itensHistorico = [
-      {'tipo': 'Preventiva', 'data': '12/12/2025', 'desc': 'Troca de óleo + filtro', 'oficina': 'Via Lube'},
-      {'tipo': 'Corretiva', 'data': '12/12/2025', 'desc': 'Troca de óleo + filtro', 'oficina': 'Via Lube', 'destaque': 'sim'},
-      {'tipo': 'Corretiva', 'data': '12/12/2025', 'desc': 'Troca de óleo + filtro', 'oficina': 'Via Lube'},
-      {'tipo': 'Preventiva', 'data': '12/12/2025', 'desc': 'Troca de óleo + filtro', 'oficina': 'Via Lube'},
-      {'tipo': 'Preventiva', 'data': '12/12/2025', 'desc': 'Troca de óleo + filtro', 'oficina': 'Via Lube'},
-    ];
-
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
-      appBar: AppBar(
-        backgroundColor: azulEscuro,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        title: const Text('Histórico', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-        centerTitle: true,
-        actions: const [
-          Icon(Icons.wifi, color: Colors.white),
-          SizedBox(width: 16),
-        ],
-      ),
-      body: Container(
-        color: Colors.white,
-        child: Scrollbar(
-          thumbVisibility: true,
-          thickness: 6,
-          radius: const Radius.circular(10),
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
-            itemCount: itensHistorico.length,
-            itemBuilder: (context, index) {
-              final item = itensHistorico[index];
-              final bool temDestaque = item['destaque'] == 'sim';
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 28.0),
-                child: Stack(
-                  clipBehavior: Clip.none,
+      backgroundColor: const Color(0xFFF4F6F8),
+      appBar: AppBar(title: const Text('Histórico de manutenções')),
+      body: FutureBuilder<List<Manutencao>>(
+        future: _historico,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
-                      decoration: BoxDecoration(
-                        color: cinzaCard,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: temDestaque ? const Color(0xFF4A80CE) : azulEscuro,
-                          width: temDestaque ? 2.5 : 1.5,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(item['data']!, style: const TextStyle(fontSize: 14, color: Colors.black, fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 2),
-                          Text(item['tipo']!, style: TextStyle(fontSize: 14, color: Colors.black.withOpacity(0.7))),
-                          Text(item['desc']!, style: const TextStyle(fontSize: 14, color: Colors.black)),
-                          Text('Oficina: ${item['oficina']}', style: const TextStyle(fontSize: 14, color: Colors.black)),
-                        ],
-                      ),
+                    const Icon(Icons.cloud_off_outlined, size: 42, color: Color(0xFF667085)),
+                    const SizedBox(height: 12),
+                    const Text('Não foi possível carregar o histórico.', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Text(
+                      ApiService.mensagemDeErro(snapshot.error!),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Color(0xFF667085)),
                     ),
-                    Positioned(
-                      top: -12,
-                      left: 20,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: azulEscuro,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          item['tipo']!,
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                      ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: _atualizar,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Tentar novamente'),
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-        ),
+              ),
+            );
+          }
+
+          final itens = snapshot.data ?? [];
+          if (itens.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: _atualizar,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 120),
+                  Icon(Icons.history, size: 54, color: Color(0xFF98A2B3)),
+                  SizedBox(height: 14),
+                  Center(child: Text('Nenhuma manutenção registrada ainda.')),
+                  SizedBox(height: 8),
+                  Center(child: Text('Quando você registrar uma manutenção, ela aparecerá aqui.', textAlign: TextAlign.center)),
+                ],
+              ),
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: _atualizar,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(18),
+              itemCount: itens.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final item = itens[index];
+                final preventiva = item.tipo.toLowerCase().contains('prevent');
+                return Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x10000000), blurRadius: 12, offset: Offset(0, 3)),
+                    ],
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 5,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF4F83CC),
+                            borderRadius: const BorderRadius.horizontal(left: Radius.circular(14)),
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _formatarData(item.data),
+                                        style: const TextStyle(color: Color(0xFF667085), fontSize: 12),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: preventiva ? const Color(0xFFEAF2FF) : const Color(0xFFFFF2E8),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        item.tipo,
+                                        style: TextStyle(
+                                          color: preventiva ? const Color(0xFF315F9B) : const Color(0xFF9A4D16),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(item.descricao, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.speed, size: 15, color: Color(0xFF667085)),
+                                    const SizedBox(width: 5),
+                                    Text('${item.quilometragem} km', style: const TextStyle(color: Color(0xFF667085), fontSize: 12)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
       ),
     );
   }

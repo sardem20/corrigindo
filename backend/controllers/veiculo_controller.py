@@ -22,7 +22,8 @@ def criar():
 
 @veiculo_blueprint.route("/veiculos", methods=["GET"])
 def listar():
-    return jsonify(ListarVeiculosService().execute()), 200
+    usuario_id = request.args.get("usuario_id", type=int)
+    return jsonify(ListarVeiculosService().execute(usuario_id)), 200
 
 @veiculo_blueprint.route("/veiculos/<int:id>", methods=["GET"])
 def buscar(id):
@@ -40,8 +41,10 @@ def atualizar(id):
             data.get("placa"), data.get("quilometragem")
         )
         return jsonify(veiculo.to_dict()), 200
-    except ValueError as e:
+    except LookupError as e:
         return jsonify({"error": str(e)}), 404
+    except (ValueError, TypeError) as e:
+        return jsonify({"error": str(e)}), 400
 
 @veiculo_blueprint.route("/veiculos/<int:id>", methods=["DELETE"])
 def deletar(id):

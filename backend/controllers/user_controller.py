@@ -73,6 +73,8 @@ def solicitar_recuperacao():
         return jsonify(SolicitarRecuperacaoService().execute(data.get("email"))), 200
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
+    except RuntimeError as e:
+        return jsonify({"error": str(e)}), 503
 
 @user_blueprint.route("/recuperar-senha/redefinir", methods=["POST"])
 def redefinir_senha():

@@ -11,7 +11,6 @@ from services.usuarios.validacao import validar_email
 VALIDADE_MINUTOS = 15
 INTERVALO_ENTRE_ENVIOS_SEGUNDOS = 60
 
-
 MENSAGEM_PADRAO = "Se este e-mail estiver cadastrado, enviamos um código de recuperação."
 
 
@@ -22,13 +21,12 @@ class SolicitarRecuperacaoService:
         if not usuario:
             return {"message": MENSAGEM_PADRAO}
 
-
         ativa = RecuperacaoSenha.buscar_ativa(usuario.id)
         if ativa and (datetime.now() - ativa.data_criacao).total_seconds() < INTERVALO_ENTRE_ENVIOS_SEGUNDOS:
             return {"message": MENSAGEM_PADRAO}
 
         codigo = f"{secrets.randbelow(1_000_000):06d}"
-        RecuperacaoSenha.criar(
+        recuperacao = RecuperacaoSenha.criar(
             usuario.id,
             generate_password_hash(codigo),
             datetime.now() + timedelta(minutes=VALIDADE_MINUTOS),
@@ -38,5 +36,7 @@ class SolicitarRecuperacaoService:
             enviar_codigo_recuperacao(usuario.email, codigo)
         except Exception as erro:
             print(f"[ERRO] Não foi possível enviar o e-mail: {erro}")
+            recuperacao.marcar_como_usada()
+            raise RuntimeError("Não foi possível enviar o e-mail agora. Tente novamente em instantes.")
 
         return {"message": MENSAGEM_PADRAO}

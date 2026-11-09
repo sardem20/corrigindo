@@ -2,9 +2,7 @@ from models.denuncia import Denuncia
 from repositories.denuncia_repository import DenunciaRepository
 from services.denuncias.validacao import normalizar_placa
 
-
 class BuscarDenunciasService:
-    """Busca avançada com filtros (tipo, status, placa) e ordenação, via procedure."""
 
     def execute(self, tipo=None, status=None, placa=None, ordem="data_desc"):
         if tipo and tipo not in Denuncia.TIPOS:

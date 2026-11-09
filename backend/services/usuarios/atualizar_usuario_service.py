@@ -18,8 +18,6 @@ class AtualizarUsuarioService:
             telefone = normalizar_telefone(telefone)
         if nova_senha is not None:
             validar_senha(nova_senha)
-            # Trocar a senha exige confirmar a senha atual
-            # (usuários antigos, ainda sem senha, podem definir a primeira sem informar a atual).
             if usuario.senha_hash and not usuario.verificar_senha(senha_atual or ""):
                 raise ValueError("Senha atual incorreta.")
         return usuario.atualizar(

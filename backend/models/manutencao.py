@@ -10,6 +10,7 @@ class Manutencao(db.Model):
     data_manutencao = db.Column(db.Date, nullable=False)
     quilometragem = db.Column(db.Integer, nullable=False)
     valor = db.Column(db.Numeric(10, 2), default=0)
+    nota_fiscal = db.Column(db.String(255), nullable=True)
 
     @classmethod
     def criar(cls, veiculo_id, tipo, descricao, data_manutencao, quilometragem, valor=0):
@@ -59,5 +60,6 @@ class Manutencao(db.Model):
             "descricao": self.descricao,
             "data_manutencao": self.data_manutencao.isoformat() if self.data_manutencao else None,
             "quilometragem": self.quilometragem,
-            "valor": float(self.valor) if self.valor is not None else 0
+            "valor": float(self.valor) if self.valor is not None else 0,
+            "nota_fiscal": self.nota_fiscal
         }

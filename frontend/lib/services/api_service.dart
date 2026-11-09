@@ -9,17 +9,13 @@ import '../models/usuario.dart';
 import '../models/veiculo.dart';
 
 class ApiService {
-  /// Só preencha se for testar em CELULAR FÍSICO: coloque aqui o IP do seu PC
-  /// na rede Wi-Fi (ex.: '192.168.0.10'). Nos outros casos deixe vazio.
-  static const String ipManual = '';
+  static const String apiHostManual = String.fromEnvironment('API_HOST');
 
   static String get _host {
-    if (ipManual.isNotEmpty) return ipManual;
-    // O emulador Android enxerga o PC pelo endereço especial 10.0.2.2
+    if (apiHostManual.isNotEmpty) return apiHostManual;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return '10.0.2.2';
     }
-    // Chrome (web) e Desktop: o backend roda na própria máquina
     return '127.0.0.1';
   }
 
@@ -27,18 +23,16 @@ class ApiService {
 
   static const Map<String, String> _headers = {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
   };
   static const Duration _timeout = Duration(seconds: 10);
   static const String _msgSemServidor =
       'Não consegui falar com o servidor. Confira se o backend (app.py) '
       'está rodando e se o endereço da API está certo.';
 
-  /// Tira o "Exception: " do começo para mostrar um texto limpo na tela.
   static String mensagemDeErro(Object erro) {
     return erro.toString().replaceFirst('Exception: ', '');
   }
-
-  // ---------------------------------------------------------------- usuários
 
   Future<Usuario> login(String email, String senha) async {
     final response = await _post('/login', {
@@ -59,14 +53,12 @@ class ApiService {
       'nome': nome.trim(),
       'email': email.trim(),
       'telefone': telefone.trim(),
-      // O backend recebe a senha digitada e é ele quem faz o hash.
       'senha': senha,
     });
     _check(response);
     return Usuario.fromJson(_corpo(response));
   }
 
-  /// Passo 1 da recuperação de senha: pede o código para o e-mail informado.
   Future<String> solicitarRecuperacaoSenha(String email) async {
     final response = await _post('/recuperar-senha/solicitar', {
       'email': email.trim(),
@@ -75,7 +67,6 @@ class ApiService {
     return _corpo(response)['message'].toString();
   }
 
-  /// Passo 2: confere o código e grava a nova senha.
   Future<String> redefinirSenha({
     required String email,
     required String codigo,
@@ -98,8 +89,6 @@ class ApiService {
         .toList();
   }
 
-  // ---------------------------------------------------------------- veículos
-
   Future<List<Veiculo>> listarVeiculos() async {
     final response = await _get('/veiculos');
     _check(response);
@@ -108,10 +97,12 @@ class ApiService {
         .toList();
   }
 
-  /// Só os veículos do usuário logado.
   Future<List<Veiculo>> listarVeiculosDoUsuario(int usuarioId) async {
-    final todos = await listarVeiculos();
-    return todos.where((v) => v.usuarioId == usuarioId).toList();
+    final response = await _get('/veiculos', {'usuario_id': '$usuarioId'});
+    _check(response);
+    return (_corpo(response) as List)
+        .map((item) => Veiculo.fromJson(item))
+        .toList();
   }
 
   Future<List<Veiculo>> buscarVeiculos({
@@ -151,8 +142,6 @@ class ApiService {
     _check(response);
   }
 
-  // ------------------------------------------------- manutenções / documentos
-
   Future<List<Manutencao>> historicoManutencoes(int veiculoId) async {
     final response = await _get('/veiculos/$veiculoId/manutencoes');
     _check(response);
@@ -169,7 +158,24 @@ class ApiService {
         .toList();
   }
 
-  // ------------------------------------------------------------- utilitários
+  Future<Map<String, dynamic>> criarDenuncia({
+    required int usuarioId,
+    int? veiculoId,
+    required String placa,
+    required String tipo,
+    required String descricao,
+  }) async {
+    final dados = <String, dynamic>{
+      'usuario_id': usuarioId,
+      'placa': placa.trim().toUpperCase(),
+      'tipo': tipo,
+      'descricao': descricao.trim(),
+    };
+    if (veiculoId != null) dados['veiculo_id'] = veiculoId;
+    final response = await _post('/denuncias', dados);
+    _check(response);
+    return _corpo(response) as Map<String, dynamic>;
+  }
 
   Uri _uri(String caminho, [Map<String, String>? query]) {
     return Uri.parse('$baseUrl$caminho').replace(queryParameters: query);
@@ -189,8 +195,6 @@ class ApiService {
     );
   }
 
-  /// Faz a requisição e troca qualquer falha de rede (servidor desligado,
-  /// IP errado, demora demais...) por uma mensagem que dá para entender.
   Future<http.Response> _enviar(
     Future<http.Response> Function() requisicao,
   ) async {
@@ -216,7 +220,6 @@ class ApiService {
         mensagem = data['error'].toString();
       }
     } catch (_) {
-      // resposta que não é JSON (ex.: página de erro do Flask): fica a mensagem padrão
     }
     throw Exception(mensagem);
   }

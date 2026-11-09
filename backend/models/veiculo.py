@@ -26,12 +26,19 @@ class Veiculo(db.Model):
         return veiculo
 
     @classmethod
-    def listar(cls):
-        return cls.query.all()
+    def listar(cls, usuario_id=None):
+        consulta = cls.query
+        if usuario_id is not None:
+            consulta = consulta.filter_by(usuario_id=usuario_id)
+        return consulta.all()
 
     @classmethod
     def buscar_por_id(cls, veiculo_id):
         return db.session.get(cls, veiculo_id)
+
+    @classmethod
+    def buscar_por_placa(cls, placa):
+        return cls.query.filter_by(placa=placa).first()
 
     def atualizar(self, marca=None, modelo=None, ano=None, placa=None, quilometragem=None):
         if marca is not None:

@@ -3,7 +3,6 @@ import re
 _EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SENHA_MIN = 8
 
-
 def validar_email(email):
     if not email or not email.strip():
         raise ValueError("Email é obrigatório.")
@@ -12,9 +11,7 @@ def validar_email(email):
         raise ValueError("Email inválido.")
     return email
 
-
 def normalizar_telefone(telefone):
-    """Guarda só os dígitos: DDD + número (10 ou 11 dígitos). Aceita +55 e máscara."""
     if not telefone or not str(telefone).strip():
         raise ValueError("Telefone é obrigatório.")
     digitos = re.sub(r"\D", "", str(telefone))
@@ -25,7 +22,6 @@ def normalizar_telefone(telefone):
     if len(digitos) == 11 and digitos[2] != "9":
         raise ValueError("Celular inválido: o número deve começar com 9 após o DDD.")
     return digitos
-
 
 def validar_senha(senha):
     if not senha or not isinstance(senha, str):

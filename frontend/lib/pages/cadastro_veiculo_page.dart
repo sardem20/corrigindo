@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import './inicio_page.dart';
+import '../services/api_service.dart';
 
 class CadastroVeiculoPage extends StatefulWidget {
   final int usuarioId;
@@ -24,11 +25,10 @@ class _CadastroVeiculoPageState extends State<CadastroVeiculoPage> {
   final _modeloController = TextEditingController();
   final _marcaController = TextEditingController();
   final _anoController = TextEditingController();
-  final _tipoMotorController = TextEditingController();
   final _kmController = TextEditingController();
 
   bool _carregando = false;
-  final String apiUrl = 'http://127.0.0.1:5000/api/veiculos';
+  String get apiUrl => '${ApiService.baseUrl}/veiculos';
 
   @override
   void dispose() {
@@ -36,7 +36,6 @@ class _CadastroVeiculoPageState extends State<CadastroVeiculoPage> {
     _modeloController.dispose();
     _marcaController.dispose();
     _anoController.dispose();
-    _tipoMotorController.dispose();
     _kmController.dispose();
     super.dispose();
   }
@@ -62,7 +61,6 @@ class _CadastroVeiculoPageState extends State<CadastroVeiculoPage> {
       'modelo': _modeloController.text.trim(),
       'marca': _marcaController.text.trim(),
       'ano': int.parse(_anoController.text.trim()),
-      'tipo_motor': _tipoMotorController.text.trim(),
       'quilometragem': int.parse(_kmController.text.trim()),
     };
 
@@ -138,9 +136,9 @@ class _CadastroVeiculoPageState extends State<CadastroVeiculoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: const Color(0xFFF4F6F8),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1B3D6D),
+        backgroundColor: const Color(0xFF1E3A5F),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.maybePop(context),
@@ -150,10 +148,7 @@ class _CadastroVeiculoPageState extends State<CadastroVeiculoPage> {
           style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        actions: const [
-          Icon(Icons.wifi, color: Colors.white),
-          SizedBox(width: 16),
-        ],
+
       ),
       body: Container(
         color: Colors.white,
@@ -192,12 +187,6 @@ class _CadastroVeiculoPageState extends State<CadastroVeiculoPage> {
                   ),
                   const SizedBox(height: 30),
                   TextFormField(
-                    controller: _tipoMotorController,
-                    decoration: _decoracao('TIPO E MOTOR'),
-                    validator: (v) => _validarTexto(v, 'o tipo e motor'),
-                  ),
-                  const SizedBox(height: 30),
-                  TextFormField(
                     controller: _kmController,
                     keyboardType: TextInputType.number,
                     decoration: _decoracao('KM ATUAL'),
@@ -208,7 +197,7 @@ class _CadastroVeiculoPageState extends State<CadastroVeiculoPage> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4A80CE),
+                        backgroundColor: const Color(0xFF4F83CC),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),

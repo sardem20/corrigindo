@@ -25,7 +25,7 @@ class Manutencao {
       descricao: json['descricao'] ?? '',
       data: json['data_manutencao'] ?? '',
       quilometragem: json['quilometragem'] ?? 0,
-      valor: (json['valor'] ?? 0).toDouble(),
+      valor: double.tryParse('${json['valor'] ?? 0}') ?? 0,
     );
   }
 }

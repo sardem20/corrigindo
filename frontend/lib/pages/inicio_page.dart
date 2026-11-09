@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -7,8 +8,9 @@ import './calendario_page.dart';
 import './historico_page.dart';
 import './localizacao_page.dart';
 import './registrar_historico_page.dart';
+import './denuncia_page.dart';
+import '../services/api_service.dart';
 
-// MODELO DE DADOS DO VEÍCULO
 class VeiculoModel {
   final int? id;
   final int usuarioId;
@@ -18,8 +20,6 @@ class VeiculoModel {
   final String placa;
   final int quilometragem;
   final String? urlImagem;
-  final String? ultimaRevisao;
-  final List<String> proximasManutencoes;
 
   VeiculoModel({
     this.id,
@@ -30,8 +30,6 @@ class VeiculoModel {
     required this.placa,
     required this.quilometragem,
     this.urlImagem,
-    this.ultimaRevisao,
-    this.proximasManutencoes = const [],
   });
 
   factory VeiculoModel.fromJson(Map<String, dynamic> json) {
@@ -45,11 +43,6 @@ class VeiculoModel {
       quilometragem: json['quilometragem'] as int? ?? 0,
       urlImagem: json['url_imagem'] as String? ??
           'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=500',
-      ultimaRevisao: json['ultima_revisao'] as String? ?? 'Não informada',
-      proximasManutencoes:
-          (json['proximas_manutencoes'] as List<dynamic>? ?? [])
-              .map((item) => item.toString())
-              .toList(),
     );
   }
 
@@ -78,11 +71,18 @@ class InicioPage extends StatefulWidget {
 }
 
 class _InicioPageState extends State<InicioPage> {
+  static const int _intervaloKm = 10000;
+  static const int _intervaloMeses = 6;
+
+  final ApiService _api = ApiService();
   VeiculoModel? veiculo;
   bool carregando = false;
+  String _ultimaManutencao = 'Nenhuma registrada';
+  List<String> _proximas = [];
+  String? _avisoProximas = 'Carregando...';
 
-  final String apiUrl = 'http://127.0.0.1:5000/api/veiculos';
-  final String apiManutencoesUrl = 'http://127.0.0.1:5000/api/manutencoes';
+  String get apiUrl => '${ApiService.baseUrl}/veiculos';
+  String get apiManutencoesUrl => '${ApiService.baseUrl}/manutencoes';
 
   @override
   void initState() {
@@ -100,12 +100,103 @@ class _InicioPageState extends State<InicioPage> {
       );
   }
 
+  String _formatarData(DateTime data) {
+    return '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
+  }
+
+  DateTime _somarMeses(DateTime data, int meses) {
+    final indice = data.month - 1 + meses;
+    final ano = data.year + indice ~/ 12;
+    final mes = indice % 12 + 1;
+    final ultimoDia = DateTime(ano, mes + 1, 0).day;
+    return DateTime(ano, mes, data.day > ultimoDia ? ultimoDia : data.day);
+  }
+
+  Future<void> _carregarResumoManutencoes() async {
+    final id = veiculo?.id;
+    if (id == null) {
+      setState(() {
+        _ultimaManutencao = 'Nenhuma registrada';
+        _proximas = [];
+        _avisoProximas = null;
+      });
+      return;
+    }
+
+    try {
+      final historico = await _api.historicoManutencoes(id);
+      if (!mounted) return;
+
+      final itens = historico
+          .where((m) => DateTime.tryParse(m.data) != null)
+          .toList()
+        ..sort((a, b) => DateTime.parse(b.data).compareTo(DateTime.parse(a.data)));
+
+      if (itens.isEmpty) {
+        setState(() {
+          _ultimaManutencao = 'Nenhuma registrada';
+          _proximas = [];
+          _avisoProximas = 'Nenhuma manutenção registrada ainda.';
+        });
+        return;
+      }
+
+      final kmAtual = itens.fold<int>(
+        veiculo!.quilometragem,
+        (maior, m) => m.quilometragem > maior ? m.quilometragem : maior,
+      );
+      final preventivas = itens.where((m) => m.tipo == 'Preventiva').toList();
+      final sugestoes = <String>[];
+
+      if (preventivas.isNotEmpty) {
+        final base = preventivas.first;
+
+        final kmAlvo = base.quilometragem + _intervaloKm;
+        final faltamKm = kmAlvo - kmAtual;
+        sugestoes.add(
+          faltamKm > 0
+              ? 'Revisão aos $kmAlvo km (faltam $faltamKm km)'
+              : 'Revisão por quilometragem atrasada (era aos $kmAlvo km)',
+        );
+
+        final dataAlvo = _somarMeses(DateTime.parse(base.data), _intervaloMeses);
+        final hoje = DateTime.now();
+        final faltamDias = DateTime(dataAlvo.year, dataAlvo.month, dataAlvo.day)
+            .difference(DateTime(hoje.year, hoje.month, hoje.day))
+            .inDays;
+        if (faltamDias < 0) {
+          sugestoes.add('Revisão por data atrasada (era até ${_formatarData(dataAlvo)})');
+        } else if (faltamDias == 0) {
+          sugestoes.add('Revisão vence hoje (${_formatarData(dataAlvo)})');
+        } else {
+          sugestoes.add('Revisão até ${_formatarData(dataAlvo)} (faltam $faltamDias dias)');
+        }
+      }
+
+      setState(() {
+        _ultimaManutencao = _formatarData(DateTime.parse(itens.first.data));
+        _proximas = sugestoes;
+        _avisoProximas = sugestoes.isEmpty
+            ? 'Registre uma manutenção preventiva para receber sugestões de revisão.'
+            : null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _proximas = [];
+        _avisoProximas = 'Não foi possível carregar as manutenções.';
+      });
+    }
+  }
+
   Future<void> _carregarDadosDoBackend() async {
     setState(() => carregando = true);
 
     try {
       final response = await http.get(
-        Uri.parse(apiUrl),
+        Uri.parse(apiUrl).replace(
+          queryParameters: {'usuario_id': '${widget.usuarioId}'},
+        ),
         headers: {'Accept': 'application/json'},
       );
 
@@ -128,6 +219,7 @@ class _InicioPageState extends State<InicioPage> {
         setState(() {
           veiculo = veiculos.isNotEmpty ? veiculos.first : null;
         });
+        await _carregarResumoManutencoes();
       } else {
         _mostrarSnackBar('Erro ao carregar veículos: HTTP ${response.statusCode}.');
       }
@@ -162,6 +254,7 @@ class _InicioPageState extends State<InicioPage> {
           setState(() {
             veiculo = VeiculoModel.fromJson(dados);
           });
+          await _carregarResumoManutencoes();
           _mostrarSnackBar('Veículo cadastrado com sucesso!');
         } else {
           _mostrarSnackBar('O servidor retornou uma resposta inesperada.');
@@ -190,21 +283,20 @@ class _InicioPageState extends State<InicioPage> {
     }
   }
 
-  // Envia a manutenção para o backend (POST /api/manutencoes).
-  // Retorna true se salvou, false se deu algum erro.
   Future<bool> _salvarManutencaoNoBackend(
     String data,
     String oficina,
     String tipo,
     String km,
     String desc,
+    Uint8List? notaFiscalBytes,
+    String? notaFiscalNome,
   ) async {
     if (veiculo?.id == null) {
       _mostrarSnackBar('Cadastre um veículo antes de registrar manutenção.');
       return false;
     }
 
-    // O app usa dd/mm/aaaa, mas o backend espera aaaa-mm-dd
     final partes = data.split('/');
     if (partes.length != 3) {
       _mostrarSnackBar('Data inválida. Use o formato dd/mm/aaaa.');
@@ -229,7 +321,6 @@ class _InicioPageState extends State<InicioPage> {
         body: jsonEncode({
           'veiculo_id': veiculo!.id,
           'tipo': tipo,
-          // O backend não tem campo "oficina", então vai junto na descrição
           'descricao': 'Oficina: $oficina. $desc',
           'data_manutencao': dataIso,
           'quilometragem': kmNumero,
@@ -238,6 +329,55 @@ class _InicioPageState extends State<InicioPage> {
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
+        if (notaFiscalBytes != null && notaFiscalNome != null) {
+          final dadosCriados = jsonDecode(response.body) as Map<String, dynamic>;
+          final manutencaoId = dadosCriados['id'] as int?;
+          if (manutencaoId == null) {
+            _mostrarSnackBar('Manutenção criada, mas a API não retornou o identificador para anexar a nota.');
+            return false;
+          }
+          final uriNota = Uri.parse('$apiManutencoesUrl/$manutencaoId/nota-fiscal');
+          final requisicao = http.MultipartRequest('POST', uriNota)
+            ..files.add(http.MultipartFile.fromBytes(
+              'arquivo', notaFiscalBytes, filename: notaFiscalNome,
+            ));
+          final respostaNota = await requisicao.send();
+          final corpoNota = await respostaNota.stream.bytesToString();
+          if (respostaNota.statusCode < 200 || respostaNota.statusCode >= 300) {
+            String erroNota = 'A manutenção foi criada, mas não foi possível enviar a nota fiscal.';
+            try {
+              final jsonErro = jsonDecode(corpoNota);
+              if (jsonErro is Map && jsonErro['error'] != null) erroNota = jsonErro['error'].toString();
+            } catch (_) {}
+            // Evita deixar uma manutenção sem o anexo solicitado e duplicá-la
+            // quando o usuário tentar salvar novamente.
+            try {
+              await http.delete(Uri.parse('$apiManutencoesUrl/$manutencaoId'));
+            } catch (_) {}
+            _mostrarSnackBar(erroNota);
+            return false;
+          }
+        }
+        if (kmNumero > veiculo!.quilometragem) {
+          try {
+            await _api.atualizarVeiculo(veiculo!.id!, {'quilometragem': kmNumero});
+            if (mounted) {
+              setState(() {
+                veiculo = VeiculoModel(
+                  id: veiculo!.id,
+                  usuarioId: veiculo!.usuarioId,
+                  marca: veiculo!.marca,
+                  modelo: veiculo!.modelo,
+                  ano: veiculo!.ano,
+                  placa: veiculo!.placa,
+                  quilometragem: kmNumero,
+                  urlImagem: veiculo!.urlImagem,
+                );
+              });
+            }
+          } catch (_) {}
+        }
+        await _carregarResumoManutencoes();
         _mostrarSnackBar('Manutenção salva com sucesso!');
         return true;
       }
@@ -358,14 +498,15 @@ class _InicioPageState extends State<InicioPage> {
 
   @override
   Widget build(BuildContext context) {
-    const azulEscuro = Color(0xFF1B3D6D);
-    const azulBotao = Color(0xFF4A80CE);
-    const cinzaCard = Color(0xFFD9D9D9);
+    const azulEscuro = Color(0xFF1E3A5F);
+    const azulBotao = Color(0xFF4F83CC);
+    const cinzaCard = Color(0xFFEAEAEA);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: const Color(0xFFF4F6F8),
       appBar: AppBar(
         backgroundColor: azulEscuro,
+        foregroundColor: Colors.white,
         leading: IconButton(
   icon: const Icon(Icons.arrow_back, color: Colors.white),
   onPressed: () {
@@ -378,10 +519,7 @@ class _InicioPageState extends State<InicioPage> {
 ),
         title: const Text('Seu Veículo', style: TextStyle(color: Colors.white)),
         centerTitle: true,
-        actions: const [
-          Icon(Icons.wifi, color: Colors.white),
-          SizedBox(width: 16),
-        ],
+
       ),
       body: Container(
         color: Colors.white,
@@ -451,7 +589,7 @@ class _InicioPageState extends State<InicioPage> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'KM Atual: ${veiculo!.quilometragem} km\nÚltima revisão: ${veiculo!.ultimaRevisao}',
+                          'KM Atual: ${veiculo!.quilometragem} km\nÚltima manutenção: $_ultimaManutencao',
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.black),
                         ),
@@ -471,8 +609,8 @@ class _InicioPageState extends State<InicioPage> {
                                       builder: (_) => Scaffold(
                                         appBar: AppBar(title: const Text('Registrar Manutenção')),
                                         body: RegistrarHistoricoPage(
-                                          aoSalvar: (d, o, t, k, desc) =>
-                                              _salvarManutencaoNoBackend(d, o, t, k, desc),
+                                          aoSalvar: (d, o, t, k, desc, notaBytes, notaNome) =>
+                                              _salvarManutencaoNoBackend(d, o, t, k, desc, notaBytes, notaNome),
                                         ),
                                       ),
                                     ),
@@ -491,7 +629,7 @@ class _InicioPageState extends State<InicioPage> {
                                 onPressed: () {
                                   Navigator.push(
                                     context,
-                                    MaterialPageRoute(builder: (_) => const HistoricoPage()),
+                                    MaterialPageRoute(builder: (_) => HistoricoPage(veiculoId: veiculo!.id!)),
                                   );
                                 },
                                 child: const Text('Ver Histórico', style: TextStyle(color: Colors.black)),
@@ -538,11 +676,18 @@ class _InicioPageState extends State<InicioPage> {
                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black),
                               ),
                               const SizedBox(height: 8),
-                              if (veiculo!.proximasManutencoes.isEmpty)
-                                const Text('Nenhuma manutenção pendente.', style: TextStyle(color: Colors.black54)),
-                              ...veiculo!.proximasManutencoes.map(
+                              if (_avisoProximas != null)
+                                Text(_avisoProximas!, style: const TextStyle(color: Colors.black54)),
+                              ..._proximas.map(
                                 (item) => Text('• $item', style: const TextStyle(color: Colors.black)),
                               ),
+                              if (_proximas.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Sugestão a partir da última manutenção preventiva: a cada $_intervaloKm km ou $_intervaloMeses meses.',
+                                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -560,6 +705,32 @@ class _InicioPageState extends State<InicioPage> {
                           },
                           icon: const Icon(Icons.location_on),
                           label: const Text('Encontrar oficinas próximas', style: TextStyle(color: Colors.black)),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF1E3A5F),
+                              side: const BorderSide(color: Color(0xFF1E3A5F)),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => DenunciaPage(
+                                    usuarioId: widget.usuarioId,
+                                    veiculoId: veiculo!.id,
+                                    placaInicial: veiculo!.placa,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.report_gmailerrorred_outlined),
+                            label: const Text('Registrar denúncia'),
+                          ),
                         ),
                         const SizedBox(height: 24),
                       ],

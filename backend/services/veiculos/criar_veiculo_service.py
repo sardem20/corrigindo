@@ -13,7 +13,10 @@ class CriarVeiculoService:
             raise ValueError("Placa é obrigatória.")
         if not isinstance(ano, int):
             raise ValueError("Ano inválido.")
+        placa = placa.strip().upper().replace("-", "").replace(" ", "")
+        if Veiculo.buscar_por_placa(placa):
+            raise ValueError("Já existe um veículo cadastrado com esta placa.")
         return Veiculo.criar(
             usuario_id, marca.strip(), modelo.strip(), ano,
-            placa.strip().upper(), quilometragem or 0
+            placa, quilometragem or 0
         )

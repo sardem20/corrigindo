@@ -21,7 +21,7 @@ class _RecuperarSenhaPageState extends State<RecuperarSenhaPage> {
   final ApiService _api = ApiService();
 
   bool _carregando = false;
-  bool _codigoEnviado = false; // false = passo 1 (e-mail) | true = passo 2 (código + nova senha)
+  bool _codigoEnviado = false;
   bool _mostrarSenha = false;
 
   @override
@@ -76,7 +76,7 @@ class _RecuperarSenhaPageState extends State<RecuperarSenhaPage> {
       );
       if (!mounted) return;
       _mostrarMensagem(mensagem);
-      Navigator.of(context).pop(); // volta para o login
+      Navigator.of(context).pop();
     } catch (e) {
       _mostrarMensagem(ApiService.mensagemDeErro(e));
     } finally {

@@ -9,9 +9,7 @@ from services.usuarios.validacao import validar_email, validar_senha
 MAX_TENTATIVAS = 5
 ERRO_CODIGO = "Código inválido ou expirado."
 
-
 class RecuperarSenhaService:
-    """Passo 2 da recuperação: confere o código e grava a nova senha."""
 
     def execute(self, email, codigo, nova_senha):
         email = validar_email(email)

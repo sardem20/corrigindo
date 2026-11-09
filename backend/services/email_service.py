@@ -4,26 +4,23 @@ from email.message import EmailMessage
 
 
 def enviar_codigo_recuperacao(destino, codigo):
-    """Envia o código por e-mail se o SMTP estiver configurado no .env.
-
-    Sem SMTP_HOST, o código aparece no terminal onde o app.py está rodando
-    (modo de desenvolvimento, bom para testar e apresentar o projeto).
-    """
     host = os.getenv("SMTP_HOST")
     if not host:
         print(f"[DEV] Código de recuperação de senha para {destino}: {codigo}")
         return
 
+    usuario = os.getenv("SMTP_USER") or ""
     mensagem = EmailMessage()
     mensagem["Subject"] = "IntelligenceCar - código de recuperação de senha"
-    mensagem["From"] = os.getenv("SMTP_FROM") or os.getenv("SMTP_USER", "")
+    mensagem["From"] = os.getenv("SMTP_FROM") or usuario
     mensagem["To"] = destino
     mensagem.set_content(
         f"Seu código de recuperação é: {codigo}\n\n"
         "Ele vale por 15 minutos. Se você não pediu isso, ignore este e-mail."
     )
 
-    with smtplib.SMTP(host, int(os.getenv("SMTP_PORT", "587")), timeout=10) as servidor:
+    porta = int(os.getenv("SMTP_PORT") or "587")
+    with smtplib.SMTP(host, porta, timeout=10) as servidor:
         servidor.starttls()
-        servidor.login(os.getenv("SMTP_USER", ""), os.getenv("SMTP_PASSWORD", ""))
+        servidor.login(usuario, os.getenv("SMTP_PASSWORD") or "")
         servidor.send_message(mensagem)

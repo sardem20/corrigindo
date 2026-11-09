@@ -1,8 +1,8 @@
 CREATE DATABASE IF NOT EXISTS projeto;
 USE projeto;
 
-CREATE USER IF NOT EXISTS 'usuario'@'localhost' IDENTIFIED WITH mysql_native_password BY 'senha';
-ALTER USER 'usuario'@'localhost' IDENTIFIED WITH mysql_native_password BY 'senha';
+CREATE USER IF NOT EXISTS 'usuario'@'localhost' IDENTIFIED BY 'senha';
+ALTER USER 'usuario'@'localhost' IDENTIFIED BY 'senha';
 GRANT ALL PRIVILEGES ON projeto.* TO 'usuario'@'localhost';
 FLUSH PRIVILEGES;
 
@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS manutencoes (
     data_manutencao DATE NOT NULL,
     quilometragem INT NOT NULL,
     valor DECIMAL(10,2) DEFAULT 0,
+    nota_fiscal VARCHAR(255) NULL,
     CONSTRAINT fk_manutencao_veiculo
         FOREIGN KEY (veiculo_id) REFERENCES veiculos(id)
         ON DELETE CASCADE
@@ -196,21 +197,8 @@ BEGIN
     WHERE placa = p_placa
       AND status <> 'IMPROCEDENTE';
 END$$
+
+ALTER TABLE manutencoes
+ADD COLUMN nota_fiscal VARCHAR(255) NULL;
+
 DELIMITER ;
-
-CREATE TABLE IF NOT EXISTS recuperacoes_senha (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    usuario_id INT NOT NULL,
-    codigo_hash VARCHAR(255) NOT NULL,
-    expira_em DATETIME NOT NULL,
-    tentativas INT NOT NULL DEFAULT 0,
-    usado BOOLEAN NOT NULL DEFAULT FALSE,
-    data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    INDEX idx_recuperacao_usuario (usuario_id),
-
-    CONSTRAINT fk_recuperacao_usuario
-        FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
-        ON DELETE CASCADE
-);
-

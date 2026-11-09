@@ -53,8 +53,6 @@ class _CadastroPageState extends State<CadastroPage> {
     setState(() => _carregando = true);
 
     try {
-      // Envia os dados para POST /api/usuarios.
-      // O ApiService já trata a resposta e os erros HTTP.
       await _api.cadastrarUsuario(
         nome: _nomeController.text.trim(),
         email: _emailController.text.trim(),
@@ -68,7 +66,6 @@ class _CadastroPageState extends State<CadastroPage> {
         'Cadastro realizado com sucesso! Faça login.',
       );
 
-      // Volta para a tela de login.
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => LoginPage(),
